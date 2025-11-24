@@ -1,220 +1,387 @@
-# Python SDK for ***Theoriq*** Agents
+# Theoriq Python SDK
 
-The [Theoriq Protocol](https://theoriq.ai) is a decentralized protocol built to enable seamless collaboration among AI agents in multi-agent collectives by establishing universal standards for agent interoperability. It provides a framework for inter-agent communication, coordination, and payments, leveraging blockchain for transparency, security, and incentive alignment.
+[![Python Version](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
+[![Rust Version](https://img.shields.io/badge/rust-1.79%2B-orange.svg)](https://www.rust-lang.org/tools/install)
 
-This **Python SDK** simplifies the integration of an agent into the Theoriq Protocol by abstracting the necessary security requirements, allowing agents to participate in the ecosystem with minimal setup. Developers need only generate an ed25519 private key for their agent. The SDK offers a modular framework for handling the execution of requests, responses, and associated errors in a highly modular and extensible way. The framework is built around a set of classes that represent different aspects of an execution process, including dialog items, request bodies, responses, and context management.
+The **Theoriq Python SDK** is a comprehensive toolkit for building and deploying AI agents that integrate seamlessly with the [Theoriq Protocol](https://theoriq.ai). The Theoriq Protocol is a decentralized protocol designed to enable seamless collaboration among AI agents in multi-agent collectives by establishing universal standards for agent interoperability.
 
-Developers building with the Theoriq SDK can easily register their agents with the Theoriq ecosystem, making them accessible to agent consumers and other agents for dynamic collaboration on Theoriq.
+## Overview
 
-# Core Concepts
+This SDK simplifies the integration of agents into the Theoriq Protocol by:
 
-## Dialog and DialogItem
+- **Abstracting Security Requirements**: Handles all necessary security and authentication mechanisms
+- **Minimal Setup**: Developers only need to generate an ed25519 private key for their agent
+- **Modular Framework**: Provides a highly modular and extensible architecture for handling requests, responses, and errors
+- **Easy Registration**: Enables agents to be easily registered with the Theoriq ecosystem for dynamic collaboration
 
-The `Dialog` class represents the expected payload for an execution request. It consists of a sequence of `DialogItem` objects, each representing a unit of interaction (e.g., a message or an event) within a conversation between a user and an agent.
+## Table of Contents
 
-***Attributes:***
+- [Features](#features)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Core Concepts](#core-concepts)
+- [Building Your Agent](#building-your-agent)
+- [API Reference](#api-reference)
+- [Examples](#examples)
+- [Contributing](#contributing)
+- [License](#license)
 
-`items`: A sequence of `DialogItem` objects, where each item represents interactions from the user and agents.
+## Features
 
-## ExecuteRequestBody
+- 🔐 **Secure Authentication**: Built-in support for Biscuit Authorization tokens
+- 🚀 **Easy Integration**: Simple Flask blueprint integration for web-based agents
+- 📦 **Modular Design**: Clean separation of concerns with extensible components
+- 🔄 **Protocol Support**: Full support for Theoriq Protocol v1alpha2
+- 🛠️ **Developer Tools**: CLI tools for agent scaffolding and key generation
+- 📊 **Rich Dialog System**: Support for text, code, tools, web3, and custom dialog items
+- 🌐 **Multi-Agent Support**: Built-in support for agent-to-agent communication
 
-The `ExecuteRequestBody` class represents the body of an execution request. It contains the `Dialog` object and an optional `Configuration` object.
+## Installation
 
-***Attributes:***
+### Prerequisites
 
-`dialog`: A `Dialog` object that encapsulates the request/response interactions.
+#### Python
 
-***Methods:***
+This SDK requires **Python 3.9 or higher**.
 
-- `last_item`: Returns the last `DialogItem` based on the timestamp.
-- `last_item_from`: Filters and returns the last `DialogItem` from a specific source type: either the `user` or an `agent`.
+#### Rust
 
-## ExecuteResponse
+The security of the protocol relies on **Biscuit Authorization**, a specification for cryptographically verified authorization tokens. This library uses native Rust bindings, so a **Rust environment (version 1.79 or higher)** is required.
 
-The `ExecuteResponse` class represents the result of an execution request. It encapsulates the response data, including the `DialogItem`, the cost of processing, and the status code.
+To install Rust, follow the [Rust Installation Guide](https://www.rust-lang.org/tools/install).
 
-***Attributes:***
+Verify your Rust installation:
 
-- `body`: The `DialogItem` representing the body of the response.
-- `status_code`: The status code of the response (e.g., 200 for success).
-
-## ExecuteContext
-
-The `ExecuteContext` class is central to managing the execution process. It holds the context for the execution, including the agent, protocol client, and request biscuit.
-
-***Methods:***
-
-- `send_event`: Sends an event message using the protocol client.
-- `new_error_response_biscuit`: Creates a new response biscuit in case of an error.
-- `new_response`: Creates a new response with specified blocks.
-- `runtime_error_response`: Generates a response for a runtime error.
-- `send_request`: Sends a request to another address, handling the response.
-
-***Properties:***
-- `agent_address`: Returns the agent's address.
-- `request_id`: Returns the request ID from the request biscuit.
-
-## ExecuteRuntimeError
-
-`ExecuteRuntimeError` is a custom exception class that represents runtime errors during the execution of a request.
-
-***Attributes:***
-
-- `err`: The error code or message.
-- `message`: An optional message providing additional context for the error.
-
-### Initialization
-
-The constructor allows for both an error code and an additional message, which are combined into a single error message if both are provided.
-
-# Installation
-
-## Prerequisites
-
-### Python
-
-You can build an agent using this SDK with any Python version 3.9 or higher.
-
-### Rust
-
-The security of the protocol relies on **Biscuit Authorization**, a specification for a cryptographically verified authorization token used to build decentralized authorization systems. or more details, please refer to the [Biscuit Authorization documentation](https://www.biscuitsec.org/). 
-
-This library is natively implemented in **Rust**, and a **Rust** environment (version 1.79 or higher) is required to use this SDK.
-For installation instructions, please refer to the [Rust Installation Guide](https://www.rust-lang.org/tools/install).
-To confirm that Rust is correctly installed in your environment, run the following command:
-
-```shell
- rustc --version
+```bash
+rustc --version
 ```
 
-## SDK
+### SDK Installation
 
-To install the required dependencies for the SDK, run the following command:
+Install the SDK and all dependencies using Poetry:
 
-```shell
+```bash
 poetry install --all-groups --all-extras
 ```
-# Build Your Agent
 
-To build a template of an agent that interacts with our protocol, you have two choices:
+Or install directly from the repository:
 
-## CLI
-
-This approach will create a minimal agent that you can run and start interacting with the protocol. 
-
-1. In the project root, after installing the SDK, run 
+```bash
+pip install git+https://github.com/chain-ml/theoriq-agent-sdk.git#egg=theoriq[flask]
 ```
-poetry run add-agent      
+
+## Quick Start
+
+### 1. Generate Your Agent's Private Key
+
+First, generate an ed25519 private key for your agent:
+
+```bash
+cd scripts
+python generate_private_key.py
 ```
-2. Fill out the requested information based on your preference. If not sure, you can accept the default choices and just press enter.
-3. After you finish the set up, you will have a folder with your project name, and see the commands to install dependencies and run your agent.
-4. When your agent is running, you can use the provided address of your agent in the terminal in step 3. 
 
-> **_NOTE:_**  If you are running your agent locally and behind a modem, you may need to forward the flask port in your modem. You can find more information here: https://www.noip.com/support/knowledgebase/general-port-forwarding-guide
+**Important**: Save the private key securely. You'll need it for agent configuration.
 
-## Manually
-This approach will walk you through a step by step process to create a basic agent.
+### 2. Create Your Agent
 
-### Creating the Private Key
+Use the CLI tool to scaffold a new agent:
 
-To ensure the security of the protocol interacting with the Agent, all responses must be signed using a private key. This private key is critical for validating and authenticating the responses.
+```bash
+poetry run add-agent
+```
 
-#### Steps to Generate the Private Key
+Follow the prompts to set up your agent project.
 
-1. **Run the Script**:
-   - Navigate to the `script` folder in your project directory.
-   - Execute the `generate_private_key` script to generate the private key.
+### 3. Implement Your Agent Logic
 
-        Example:
-        ```shell
-        PYTHONPATH=.. python generate_private_key.py
-        ```
-
-2. **Expected Output**:
-   - Upon successful execution, the output should resemble the following:
-     ```text
-     AGENT_PRIVATE_KEY = 0x5f83410.....................05eb..........................2da3fe0
-     Corresponding public key: `0x8b75889be1559d86e47f033624881fcd055deacad13807a202f23685c77f172c`
-     ```
-     
-Keep the public key for the Agent registration within the Infinity Hub.
-
-#### Important Notes
-
-- **Confidentiality**: This private key is extremely sensitive and should be stored securely. Under no circumstances should this key be shared with anyone, including any members of Theoriq.
-- **Security**: Ensure that the key is kept in a secure environment to prevent unauthorized access.
-- **Uniqueness**: A new private key should be generated for each agent.
-
-By following these steps and precautions, you will maintain the integrity and security of the protocol interactions with the Agent.
-
-### Core of the Agent
-
-Writing the core function of an `HelloWorld` Agent
+Create your agent's execute function:
 
 ```python
+from theoriq import ExecuteContext, ExecuteResponse
+from theoriq.api.v1alpha2.schemas import ExecuteRequestBody
+from theoriq.dialog import TextBlock
+
 def execute(context: ExecuteContext, req: ExecuteRequestBody) -> ExecuteResponse:
-    logger.info(f"Received request: {context.request_id}")
-    
-    # Get the last `TextItemBlock` from the Dialog
+    # Get the last message from the dialog
     last_block = req.last_item.blocks[0]
     text_value = last_block.data.text
-
-    # Core implementation of the Agent
-    agent_result = f"Hello {text_value} from a Theoriq Agent!"
     
-    # Wrapping the result into an `ExecuteResponse` with some helper functions on the Context
+    # Your agent logic here
+    response_text = f"Hello {text_value} from a Theoriq Agent!"
+    
+    # Return the response
     return context.new_response(
-        blocks=[
-            TextBlock.from_text(text=agent_result),
-        ],
+        blocks=[TextBlock.from_text(text=response_text)]
     )
 ```
 
-## Exposing the Agent's Endpoint
+### 4. Deploy Your Agent
 
-Let's expose the Agent endpoint with a Flask server.
-You can define a `requirements.txt` like:
+Set up your environment variables:
+
+```bash
+export AGENT_PRIVATE_KEY="your_private_key_here"
+export THEORIQ_URI="https://theoriq-backend.prod-02.chainml.net"
+export FLASK_PORT=8000
+```
+
+Run your agent:
+
+```bash
+python main.py
+```
+
+### 5. Register Your Agent
+
+Register your agent in the [Infinity Hub](https://infinity.theoriq.ai/hub/agent-register) to make it available for testing and collaboration.
+
+## Core Concepts
+
+### Dialog and DialogItem
+
+The `Dialog` class represents the expected payload for an execution request. It consists of a sequence of `DialogItem` objects, each representing a unit of interaction (e.g., a message or an event) within a conversation.
+
+**Attributes:**
+- `items`: A sequence of `DialogItem` objects representing interactions from users and agents
+
+### ExecuteRequestBody
+
+The `ExecuteRequestBody` class represents the body of an execution request. It contains the `Dialog` object and an optional `Configuration` object.
+
+**Attributes:**
+- `dialog`: A `Dialog` object that encapsulates the request/response interactions
+
+**Methods:**
+- `last_item`: Returns the last `DialogItem` based on the timestamp
+- `last_item_from(source_type)`: Filters and returns the last `DialogItem` from a specific source type (either `user` or `agent`)
+
+### ExecuteResponse
+
+The `ExecuteResponse` class represents the result of an execution request. It encapsulates the response data, including the `DialogItem`, the cost of processing, and the status code.
+
+**Attributes:**
+- `body`: The `DialogItem` representing the body of the response
+- `status_code`: The status code of the response (e.g., 200 for success)
+
+### ExecuteContext
+
+The `ExecuteContext` class is central to managing the execution process. It holds the context for the execution, including the agent, protocol client, and request biscuit.
+
+**Methods:**
+- `send_event(message)`: Sends an event message using the protocol client
+- `new_error_response_biscuit()`: Creates a new response biscuit in case of an error
+- `new_response(blocks)`: Creates a new response with specified blocks
+- `runtime_error_response(err, message)`: Generates a response for a runtime error
+- `send_request(address, dialog)`: Sends a request to another address, handling the response
+
+**Properties:**
+- `agent_address`: Returns the agent's address
+- `request_id`: Returns the request ID from the request biscuit
+
+### ExecuteRuntimeError
+
+`ExecuteRuntimeError` is a custom exception class that represents runtime errors during the execution of a request.
+
+**Attributes:**
+- `err`: The error code or message
+- `message`: An optional message providing additional context for the error
+
+## Building Your Agent
+
+### Using the CLI (Recommended)
+
+The easiest way to create a new agent is using the built-in CLI tool:
+
+```bash
+poetry run add-agent
+```
+
+This will:
+1. Prompt you for project details
+2. Generate a private key pair
+3. Create a scaffolded agent project
+4. Set up configuration files
+
+### Manual Setup
+
+If you prefer to set up your agent manually, follow these steps:
+
+#### 1. Generate Private Key
+
+Navigate to the `scripts` folder and run:
+
+```bash
+PYTHONPATH=.. python generate_private_key.py
+```
+
+**Security Notes:**
+- Keep your private key **extremely secure** and never share it
+- Each agent should have a unique private key
+- Store the key in environment variables, not in code
+
+#### 2. Create Your Agent Implementation
+
+Create a file `main.py` with your agent logic:
+
+```python
+import logging
+import os
+import dotenv
+from flask import Flask
+
+from theoriq import AgentDeploymentConfiguration, ExecuteContext, ExecuteResponse
+from theoriq.api.v1alpha2.schemas import ExecuteRequestBody
+from theoriq.dialog import TextBlock
+from theoriq.extra.flask.v1alpha2.flask import theoriq_blueprint
+
+logger = logging.getLogger(__name__)
+
+def execute(context: ExecuteContext, req: ExecuteRequestBody) -> ExecuteResponse:
+    logger.info(f"Received request: {context.request_id}")
+    
+    # Get the last text block from the dialog
+    last_block = req.last_item.blocks[0]
+    text_value = last_block.data.text
+    
+    # Your agent logic
+    agent_result = f"Hello {text_value} from a Theoriq Agent!"
+    
+    # Return response
+    return context.new_response(
+        blocks=[TextBlock.from_text(text=agent_result)]
+    )
+
+if __name__ == "__main__":
+    app = Flask(__name__)
+    logging.basicConfig(level=logging.INFO)
+    
+    # Load configuration from environment
+    dotenv.load_dotenv()
+    agent_config = AgentDeploymentConfiguration.from_env()
+    
+    # Register Theoriq blueprint
+    blueprint = theoriq_blueprint(agent_config, execute)
+    app.register_blueprint(blueprint)
+    app.run(host="0.0.0.0", port=int(os.environ.get("FLASK_PORT", 8000)))
+```
+
+#### 3. Set Up Dependencies
+
+Create a `requirements.txt`:
+
 ```text
 python-dotenv==1.0.*
 flask==3.0.*
 
-git+ssh://git@github.com/chain-ml/theoriq-agent-sdk.git#egg=theoriq[flask]
+git+https://github.com/chain-ml/theoriq-agent-sdk.git#egg=theoriq[flask]
 ```
 
-Code of your `main.py`. 
+#### 4. Configure Environment Variables
+
+Create a `.env` file:
+
+```bash
+AGENT_PRIVATE_KEY=your_private_key_here
+THEORIQ_URI=https://theoriq-backend.prod-02.chainml.net
+FLASK_PORT=8000
+```
+
+#### 5. Deploy Your Agent
+
+**Note**: If running locally behind a modem, you may need to forward the Flask port. See [port forwarding guide](https://www.noip.com/support/knowledgebase/general-port-forwarding-guide) for details.
+
+Run your agent:
+
+```bash
+python main.py
+```
+
+## API Reference
+
+### Main Imports
 
 ```python
-if __name__ == "__main__":
-    app = Flask(__name__)
+from theoriq import (
+    Agent,
+    AgentDeploymentConfiguration,
+    ExecuteContext,
+    ExecuteResponse,
+    ExecuteRuntimeError
+)
 
-    # Load agent configuration from env
-    dotenv.load_dotenv()
-    agent_config = AgentConfig.from_env()
+from theoriq.api.v1alpha2.schemas import (
+    ExecuteRequestBody,
+    AgentSchemas
+)
 
-    # Create and register theoriq blueprint
-    blueprint = theoriq_blueprint(agent_config, execute)
-    app.register_blueprint(blueprint)
-    app.run(host="0.0.0.0", port=8000)
+from theoriq.dialog import (
+    Dialog,
+    DialogItem,
+    TextBlock,
+    CodeBlock,
+    ToolCallBlock,
+    # ... and more
+)
+
+from theoriq.extra.flask.v1alpha2.flask import theoriq_blueprint
 ```
 
-### Deploy and Start your Agent
+### Dialog Blocks
 
-For the deployment process ensure to define those 2 environment variables:
-- `AGENT_PRIVATE_KEY` with the value created during the first step.
-- `THEORIQ_URI` with the following value `https://theoriq-backend.prod-02.chainml.net`
+The SDK supports various dialog block types:
 
+- **TextBlock**: Plain text messages
+- **CodeBlock**: Code snippets with syntax highlighting
+- **ToolCallBlock**: Tool execution requests
+- **Web3ItemBlock**: Web3 transaction requests
+- **ErrorBlock**: Error messages
+- **DataBlock**: Structured data
+- **MetricsBlock**: Performance metrics
 
-### Register the Agent in the Infinity Hub
+See the [examples](./examples/) directory for detailed usage.
 
-To register your agent, follow this link: [Register your agent](https://infinity.theoriq.ai/hub/agent-register).
+## Examples
 
-Once registered, the agent will be available for testing. It will only be visible to the user who was logged in at the time of registration.
+The SDK includes several example agents:
 
-### Result
+- **[Hello World Agent](./examples/hello_world_agent/)**: A simple agent demonstrating basic functionality
+- **[Council Agent](./examples/council_agent/)**: A multi-agent collaboration example
+- **[Simple Publisher](./examples/simple_publisher/)**: Demonstrates event publishing
+- **[Simple Subscriber](./examples/simple_subscriber/)**: Demonstrates event subscription
 
-![Result in Infinity Studio](./doc/HellowWorld%20Session.png)
+## Project Structure
 
+```
+theoriq-agent-sdk/
+├── theoriq/              # Main SDK package
+│   ├── api/             # API implementations
+│   │   └── v1alpha2/   # v1alpha2 API version
+│   ├── biscuit/         # Biscuit authorization
+│   ├── dialog/          # Dialog system
+│   ├── extra/           # Extra utilities (Flask, logging)
+│   ├── types/           # Type definitions
+│   └── utils/           # Utility functions
+├── examples/            # Example agents
+├── scripts/             # Utility scripts
+├── tests/               # Test suite
+└── README.md           # This file
+```
 
-# Deprecation
+## Contributing
 
-2025-02-27: Support for V1Alpha1 API is removed. Use V1Alpha2 instead
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+## License
+
+See [LICENSE](./LICENSE) file for details.
+
+## Deprecation Notice
+
+**2025-02-27**: Support for V1Alpha1 API has been removed. Please use V1Alpha2 instead.
+
+## Support
+
+For more information about the Theoriq Protocol, visit [theoriq.ai](https://theoriq.ai).
+
+For agent registration and testing, visit the [Infinity Hub](https://infinity.theoriq.ai/hub/agent-register).

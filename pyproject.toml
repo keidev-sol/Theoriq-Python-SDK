@@ -5,7 +5,7 @@ build-backend = "poetry.core.masonry.api"
 [project]
 name = "theoriq"
 version = "0.0.1"
-description = ""
+description = "Python SDK for building and deploying AI agents on the Theoriq Protocol"
 readme = "README.md"
 requires-python = ">=3.9,<4.0"
 authors = []
